@@ -1,0 +1,13 @@
+study_id: epapt_p3
+status: exploratory_not_clinically_validated
+primary_task: pneumothorax
+main_development_source: NIH_ChestXray14
+expert_validation: NIH_four_findings_validation
+locked_expert_test: NIH_four_findings_test
+external_source: VinDr-CXR_after_authorized_access
+image_side: 224 # software smoke; high-resolution study requires prespecified 512/1024+ experiments
+seeds: [17, 29, 43]
+patch_budgets: [256, 512, 1024] # research targets, not established latency-equivalent budgets
+primary_endpoint: sensitivity_at_predefined_specificity_and_measured_latency
+selection_dataset: development_only
+note: Do not use expert-test labels for checkpoint/threshold/architecture selection.

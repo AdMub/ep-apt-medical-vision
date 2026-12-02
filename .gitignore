@@ -1,0 +1,55 @@
+# All datasets & patient-level metadata are local only
+/data/
+/private/
+/restricted/
+/raw/
+/processed/
+/manifests/
+/outputs/
+/experiments/*
+!/experiments/.gitkeep
+/artifacts/*
+!/artifacts/.gitkeep
+/third_party/*
+!/third_party/.gitkeep
+*.dcm
+*.dicom
+*.nii
+*.nii.gz
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.pkl
+*.pickle
+*.parquet
+*.zip
+*.tar.gz
+*.7z
+*.csv
+!examples/fixtures/*.csv
+# Avoid accidental upload of CITI and medical research PDFs
+*.pdf
+# Credentials and local paths
+.env
+.env.*
+!.env.example
+*credentials*
+*secret*
+*.key
+# Developer and packaging
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store

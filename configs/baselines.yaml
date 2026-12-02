@@ -1,0 +1,14 @@
+fixed_vit:
+  implementation: timm
+  model: vit_tiny_patch16_224
+  pretrained: false # CPU smoke only. Confirmatory comparison requires consistent pretrained backbone.
+  status: training_code_available_untrained
+published_apt:
+  implementation: https://github.com/rccchoudhury/apt
+  upstream_commit: null
+  status: not_yet_reproduced
+  requires_upstream_license_review: true
+  caveat: Not a replacement for the official APT operator; no baseline reproduction claimed.
+ep_apt:
+  status: proposed_untrained
+  early_experiment: quadtree_budget_policy_not_original_APT

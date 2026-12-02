@@ -1,0 +1,15 @@
+Image Index,Finding Labels,Patient ID
+synthetic_001.png,No Finding,SYN_P01
+synthetic_002.png,No Finding,SYN_P02
+synthetic_003.png,Pneumothorax|Effusion,SYN_P03
+synthetic_004.png,No Finding,SYN_P04
+synthetic_005.png,No Finding,SYN_P05
+synthetic_006.png,Pneumothorax|Effusion,SYN_P06
+synthetic_007.png,No Finding,SYN_P07
+synthetic_008.png,No Finding,SYN_P08
+synthetic_009.png,Pneumothorax|Effusion,SYN_P09
+synthetic_010.png,No Finding,SYN_P10
+synthetic_011.png,No Finding,SYN_P11
+expert_011.png,Pneumothorax,SYN_P11
+synthetic_012.png,No Finding,SYN_P12
+expert_012.png,No Finding,SYN_P12

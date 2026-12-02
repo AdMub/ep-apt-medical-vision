@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+message: "For research use, cite the associated manuscript once published; meanwhile, cite the original APT and dataset sources."
+title: "Evidence-Preserving Adaptive Patch Transformer: research software (work in progress)"
+type: software
+version: 0.1.0
+date-released: 2026-12-02

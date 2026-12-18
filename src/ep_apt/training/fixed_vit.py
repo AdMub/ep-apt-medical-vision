@@ -233,11 +233,26 @@ def main() -> None:
         mean = (0.5, 0.5, 0.5)
         std = (0.5, 0.5, 0.5)
 
+    # Match the pretrained model's image interpolation.
+    if args.pretrained:
+        interpolation_name = pretrained_config.get(
+            "interpolation", "bicubic"
+        )
+    else:
+        interpolation_name = "bilinear"
+
+    interpolation = T.InterpolationMode(interpolation_name)
+
     transform = T.Compose([
-        T.Resize((args.image_side, args.image_side)),
+        T.Resize(
+            (args.image_side, args.image_side),
+            interpolation=interpolation,
+            antialias=True,
+        ),
         T.ToTensor(),
         T.Normalize(mean, std),
     ])
+
 
     class LocalDataset(Dataset):
         def __init__(self, frame):
@@ -429,6 +444,7 @@ def main() -> None:
         "batch_size": args.batch_size,
         "learning_rate": args.lr,
         "image_resolution": args.image_side,
+        "resize_interpolation": interpolation_name,
         "normalization_mean": mean,
         "normalization_std": std,
         "balance_loss": args.balance_loss,

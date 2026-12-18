@@ -4,8 +4,11 @@
 import pandas as pd
 import pytest
 
-from ep_apt.training.fixed_vit import validate_manifest
 from ep_apt.training.baseline_utils import is_better_score
+from ep_apt.training.fixed_vit import (
+    assert_fresh_run_directory,
+    validate_manifest,
+)
 
 
 def make_manifest():
@@ -104,3 +107,42 @@ def test_checkpoint_requires_improvement():
 def test_minimum_improvement():
     assert not is_better_score(0.75, 0.70, 0.10)
     assert is_better_score(0.85, 0.70, 0.10)
+
+
+# ---------------------------------------------------------
+# NEW TESTS: Protect saved experiment checkpoints
+# ---------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        "run_metadata.json",
+        "best_weights_state_dict.pt",
+        "weights_state_dict.pt",
+    ],
+)
+def test_existing_run_artifacts_are_rejected(tmp_path, artifact):
+    """Reject directories containing previous training artifacts."""
+
+    run_dir = tmp_path / "experiment"
+    run_dir.mkdir()
+
+    (run_dir / artifact).write_text(
+        "existing experiment",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(FileExistsError):
+        assert_fresh_run_directory(run_dir)
+
+
+def test_fresh_run_directory_is_allowed(tmp_path):
+    """Allow new and empty experiment directories."""
+
+    new_dir = tmp_path / "new_experiment"
+
+    assert_fresh_run_directory(new_dir)
+
+    new_dir.mkdir()
+
+    assert_fresh_run_directory(new_dir)

@@ -118,6 +118,28 @@ def validate_manifest(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return train_df, dev_df
 
 
+def assert_fresh_run_directory(directory: Path) -> None:
+    """Prevent mixing checkpoints from different training runs."""
+
+    artifacts = [
+        "run_metadata.json",
+        "best_weights_state_dict.pt",
+        "weights_state_dict.pt",
+    ]
+
+    existing = [
+        name
+        for name in artifacts
+        if (directory / name).exists()
+    ]
+
+    if existing:
+        raise FileExistsError(
+            "Output directory already contains training artifacts: "
+            + ", ".join(existing)
+            + ". Choose a new --out-dir."
+        )
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Reproducible fixed-patch ViT development trainer"
@@ -317,11 +339,7 @@ def main() -> None:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    if (args.out_dir / "run_metadata.json").exists():
-        raise FileExistsError(
-            "This output directory contains a completed run. "
-            "Choose a new --out-dir to preserve it."
-        )
+    assert_fresh_run_directory(args.out_dir)
 
     best_score = None
     best_epoch = None
@@ -456,6 +474,7 @@ def main() -> None:
         "best_development_auprc": best_score,
         "checkpoint_selection": "Highest development AUPRC",
         "early_stopping_patience": args.patience,
+        "min_improvement": args.min_improvement,
         "history": history,
         "note": (
             "NIH weak labels are not adjudicated. "

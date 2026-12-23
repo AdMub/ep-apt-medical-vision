@@ -21,6 +21,7 @@ dev = ["pytest>=8,<10", "ruff>=0.8,<1"]
 epapt-audit = "ep_apt.data.nih:main"
 epapt-demo = "ep_apt.allocation.demo:main"
 epapt-train = "ep_apt.training.fixed_vit:main"
+epapt-evaluate = "ep_apt.evaluation.checkpoint_eval:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

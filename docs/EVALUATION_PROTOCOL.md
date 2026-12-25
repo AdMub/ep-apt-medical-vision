@@ -52,3 +52,20 @@ The real NIH images and manifests must be available separately and locally. This
 - Threshold selection and reporting metrics on the same development cohort are optimistic. Patient-bootstrap CIs do not eliminate model-selection, threshold-selection, site, or weak-label biases. A fixed threshold should be applied to a genuinely held-out expert-validation cohort for exploratory external assessment; the expert test remains locked.
 - Ties, small numbers of positives and severe class imbalance can cause sensitivity at a fixed empirical specificity to be unstable. Calibration diagnostics are descriptive; they do not constitute calibration fitting.
 - A final manuscript study needs prespecified evaluation rules, correctly segregated patient-level cohorts, exact environment and checkpoint hashes, repeated-seed models, high-resolution and matched-latency controls, and a separate locked expert test after all methods are frozen.
+
+
+## Frozen-threshold preprocessing integrity
+
+Development threshold selection records both the SHA-256 of the exact model
+checkpoint and a canonical SHA-256 fingerprint of the input preprocessing
+configuration (image resolution, RGB conversion, bicubic/bilinear resize mode,
+antialias setting, three-channel normalization, and transform version).
+Expert-validation runs must present both matching hashes **before inference**;
+otherwise they fail closed. A threshold file created before this safeguard
+must be regenerated on development data; do not manually add a hash.
+The inference implementation and transform-version constant must be updated
+together whenever preprocessing behavior changes.
+
+This check guards against inconsistent declared transformations, not data
+leakage through identical images or unexpected dataset modifications. The
+separate patient-disjoint dataset audit remains essential.

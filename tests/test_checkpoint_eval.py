@@ -12,12 +12,12 @@ def test_frozen_threshold_matches_checkpoint(tmp_path):
     path = tmp_path / "threshold.json"
     path.write_text(json.dumps({
         "selection_split": "dev", "checkpoint_sha256": digest,
-        "threshold": 0.42,
+        "threshold": 0.42, "preprocessing_sha256": "pipeline123",
         "decision_rule": "positive if probability >= threshold",
     }), encoding="utf-8")
-    assert load_locked_threshold(path, digest) == 0.42
+    assert load_locked_threshold(path, digest, "pipeline123") == 0.42
     with pytest.raises(ValueError, match="different checkpoint"):
-        load_locked_threshold(path, "different")
+        load_locked_threshold(path, "different", "pipeline123")
 
 
 def test_frozen_threshold_rejects_test_selection(tmp_path):
@@ -28,12 +28,13 @@ def test_frozen_threshold_rejects_test_selection(tmp_path):
         "decision_rule": "positive if probability >= threshold",
     }))
     with pytest.raises(ValueError, match="development"):
-        load_locked_threshold(path, "abc")
+        load_locked_threshold(path, "abc", "pipeline123")
 
 
 def test_infer_with_local_synthetic_checkpoint(tmp_path):
     torch = pytest.importorskip("torch")
     Image = pytest.importorskip("PIL.Image")
+    pytest.importorskip("torchvision")
     from ep_apt.models.fixed_patch import TinyFixedPatchViT
     from ep_apt.evaluation.checkpoint_eval import infer_checkpoint
     model = TinyFixedPatchViT(image_side=64)

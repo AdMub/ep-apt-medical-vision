@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,13 +30,41 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_locked_threshold(path: Path, checkpoint_sha256: str) -> float:
+def preprocessing_fingerprint(metadata: dict) -> str:
+    """Hash the exact input transform configuration used by checkpoint inference.
+
+    Keep this definition in sync with infer_checkpoint's preprocessing steps;
+    increment transform_version if the pipeline's behavior changes.
+    """
+    settings = {
+        "image_resolution": int(metadata["image_resolution"]),
+        "normalization_mean": [float(v) for v in metadata["normalization_mean"]],
+        "normalization_std": [float(v) for v in metadata["normalization_std"]],
+        "resize_interpolation": str(metadata["resize_interpolation"]),
+        "convert_color_mode": "RGB",
+        "resize_antialias": True,
+        "transform_version": 1,
+    }
+    mean, std = settings["normalization_mean"], settings["normalization_std"]
+    if settings["image_resolution"] < 1 or len(mean) != 3 or len(std) != 3:
+        raise ValueError("Invalid preprocessing dimensions")
+    if not all(math.isfinite(v) for v in mean + std) or any(v <= 0 for v in std):
+        raise ValueError("Preprocessing normalization must be finite with positive std")
+    canonical = json.dumps(settings, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def load_locked_threshold(
+    path: Path, checkpoint_sha256: str, preprocessing_sha256: str
+) -> float:
     """Accept only a dev-selected threshold for the exact same checkpoint."""
     record = json.loads(path.read_text(encoding="utf-8"))
     if record.get("selection_split") != "dev":
         raise ValueError("Threshold must have been selected on development data")
     if record.get("checkpoint_sha256") != checkpoint_sha256:
         raise ValueError("Frozen threshold belongs to a different checkpoint")
+    if record.get("preprocessing_sha256") != preprocessing_sha256:
+        raise ValueError("Frozen threshold preprocessing differs from this evaluation run")
     if record.get("decision_rule") != "positive if probability >= threshold":
         raise ValueError("Unsupported decision rule")
     threshold = float(record["threshold"])
@@ -146,9 +175,12 @@ def main() -> None:
         parser.error("Expert validation requires --locked-threshold from dev")
 
     metadata = json.loads(args.metadata.read_text(encoding="utf-8"))
+    preprocessing_hash = preprocessing_fingerprint(metadata)
     checkpoint_hash = sha256_file(args.checkpoint)
     if args.split == "expert_val":
-        threshold = load_locked_threshold(args.locked_threshold, checkpoint_hash)
+        threshold = load_locked_threshold(
+            args.locked_threshold, checkpoint_hash, preprocessing_hash
+        )
         selection = None
     else:
         threshold = None
@@ -160,6 +192,7 @@ def main() -> None:
             predictions, target_specificity=args.target_specificity
         )
         selection["checkpoint_sha256"] = checkpoint_hash
+        selection["preprocessing_sha256"] = preprocessing_hash
         threshold = selection["threshold"]
 
     report = evaluate_cohort(
@@ -171,10 +204,15 @@ def main() -> None:
     )
     report["utc"] = datetime.now(timezone.utc).isoformat()
     report["checkpoint_sha256"] = checkpoint_hash
+    report["preprocessing_sha256"] = preprocessing_hash
     report["manifest_sha256"] = sha256_file(args.manifest)
     report["training_git_sha"] = metadata.get("git_sha")
     report["model"] = metadata["model"]
-    report["status"] = "research development evaluation; not clinical validation"
+    report["status"] = (
+        "research expert-validation evaluation; not independent test or clinical validation"
+        if args.split == "expert_val"
+        else "research development evaluation; not clinical validation"
+    )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     predictions.to_csv(args.out_dir / "predictions_PRIVATE.csv", index=False)
     (args.out_dir / "evaluation.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

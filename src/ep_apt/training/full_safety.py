@@ -64,6 +64,40 @@ def ensure_resume_matches(saved: dict, expected_signature: str) -> None:
         raise ValueError("Recovery checkpoint lacks model or best-checkpoint state")
 
 
+def validate_resume_runtime(
+    saved: dict, *, effective_amp: bool, patience: int
+) -> None:
+    """Reject incompatible AMP mode or a training run already stopped early.
+
+    AMP can be requested on a CPU but is disabled there. The saved requested
+    AMP flag alone therefore cannot determine whether CUDA scaler state exists.
+    Legacy epoch-1 recovery records are checked using the saved scaler state.
+    This guard runs before optimizer/scaler restoration or output creation.
+    """
+    saved_amp = saved.get("effective_amp")
+    if saved_amp is None:
+        scaler_state = saved.get("scaler_state")
+        if not isinstance(scaler_state, dict):
+            raise ValueError("Recovery checkpoint lacks valid AMP scaler state")
+        saved_amp = bool(scaler_state)
+    if not isinstance(saved_amp, bool):
+        raise ValueError("Recovery checkpoint has invalid effective AMP setting")
+    if saved_amp != effective_amp:
+        raise ValueError(
+            "Recovery AMP/device mismatch: checkpoint was saved with "
+            f"effective_amp={saved_amp}, but this session uses "
+            f"effective_amp={effective_amp}. Use a matching device/AMP mode."
+        )
+    stale = saved.get("epochs_without_improvement")
+    if not isinstance(stale, int) or stale < 0:
+        raise ValueError("Invalid early-stopping counter in recovery checkpoint")
+    if patience > 0 and stale >= patience:
+        raise ValueError(
+            "Recovered run already stopped early; use its saved best weights "
+            "rather than training an extra epoch"
+        )
+
+
 def check_hyperparameters(args) -> None:
     if args.epochs < 1 or args.batch_size < 1 or args.num_workers < 0:
         raise ValueError("Epochs/batch size must be positive and workers nonnegative")

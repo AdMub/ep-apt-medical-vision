@@ -28,6 +28,7 @@ from ep_apt.training.fixed_vit import safe_metrics
 from ep_apt.training.full_safety import (
     check_hyperparameters,
     ensure_resume_matches,
+    validate_resume_runtime,
     sha256_file,
     training_signature,
     validate_full_cohort,
@@ -214,6 +215,9 @@ def run(args) -> dict:
     )
     if recovery is not None:
         ensure_resume_matches(recovery, signature)
+        validate_resume_runtime(
+            recovery, effective_amp=amp_enabled, patience=args.patience
+        )
         if args.epochs <= recovery["completed_epoch"]:
             raise ValueError("--epochs must exceed the recovered completed epoch")
     model, timm_version, preprocessing = configure_model(args, recovery)
@@ -364,6 +368,7 @@ def run(args) -> dict:
             },
             "best_model_state": best_state,
             "optimizer_state": copy.deepcopy(optimizer.state_dict()),
+            "effective_amp": amp_enabled,
             "scaler_state": scaler.state_dict(),
             "torch_rng_state": torch.get_rng_state(),
             "torch_cuda_rng_state_all": (

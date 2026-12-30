@@ -102,6 +102,14 @@ PYTHONPATH=/kaggle/working/epapt_full_code/src python -u -m ep_apt.training.full
   --out-dir /kaggle/working/epapt_full_training_resumed_01
 ```
 
+The resume guard checks both the original dataset/settings and the effective
+AMP mode (CPU float32 versus CUDA mixed precision). It also refuses to
+continue a checkpoint that already met the early-stopping patience. These
+checks prevent a device-specific scaler crash and an unintended extra epoch.
+
+A separate GitHub Actions CPU job runs the synthetic training/recovery test
+with installed PyTorch and torchvision, avoiding silent CI skips.
+
 The output directory for restored sessions must start empty. Do not change the
 manifest contents, model, learning rate, batch size, image size, seed or other
 frozen settings. The epoch target (`--epochs`) may increase; it must be greater
